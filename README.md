@@ -1,4 +1,4 @@
-# RAG-1: Qdrant + LangChain + Gemini Embeddings
+# RAG for PDF: Qdrant + LangChain + Gemini Embeddings
 
 This project loads a local PDF, chunks it with LangChain, generates embeddings using Google Gemini, and stores them in a Qdrant vector database running in Docker.
 
