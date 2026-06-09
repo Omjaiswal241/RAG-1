@@ -1,4 +1,4 @@
-# RAG-PDF-Chatbot : Qdrant + LangChain + Gemini Embeddings
+# RAG-PDF-Chatbot: Qdrant + LangChain + Gemini Embeddings
 
 A modular RAG (Retrieval-Augmented Generation) system that loads a local PDF, chunks it with LangChain, generates embeddings using Google Gemini, and stores them in a Qdrant vector database running in Docker.
 
