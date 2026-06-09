@@ -1,6 +1,21 @@
-# RAG-1: Qdrant + LangChain + Gemini Embeddings
+# RAG-PDF-Chatbot : Qdrant + LangChain + Gemini Embeddings
 
-This project loads a local PDF, chunks it with LangChain, generates embeddings using Google Gemini, and stores them in a Qdrant vector database running in Docker.
+A modular RAG (Retrieval-Augmented Generation) system that loads a local PDF, chunks it with LangChain, generates embeddings using Google Gemini, and stores them in a Qdrant vector database running in Docker.
+
+## Project Architecture
+
+```
+rag-system/
+├── config.py                 # Configuration and constants
+├── document_processor.py     # PDF loading and chunking logic
+├── data_retriever.py         # Vector store and retrieval logic
+├── main.py                   # Main RAG application orchestration
+├── setup.py                  # Setup and initialization utilities
+├── rag.py                    # Entry point (backward compatible)
+├── docker-compose.yml        # Qdrant service configuration
+├── requirements.txt          # Python dependencies
+└── README.md                 # This file
+```
 
 ## Prerequisites
 
@@ -8,95 +23,215 @@ This project loads a local PDF, chunks it with LangChain, generates embeddings u
 - Docker and Docker Compose
 - Google Gemini API key
 
-## Setup
+## Quick Start
 
-1. **Clone / open the project**
+### 1. Clone / Open the Project
 
-   Make sure you are in the project root:
+```bash
+cd RAG-1
+```
 
-   ```bash
-   cd RAG-1
-   ```
+### 2. Create and Activate Virtual Environment
 
-2. **Create and activate a virtual environment (optional but recommended)**
+```bash
+python -m venv venv
+.\venv\Scripts\activate  # Windows
+# or
+source venv/bin/activate  # Linux/macOS
+```
 
-   ```bash
-   python -m venv venv
-   .\venv\Scripts\activate  # Windows
-   ```
+### 3. Install Dependencies
 
-3. **Install Python dependencies**
+```bash
+pip install -r requirements.txt
+```
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+### 4. Configure Environment
 
-4. **Set environment variables**
+Create a `.env` file in the project root:
 
-   Create a `.env` file in the project root:
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+```
 
-   ```env
-   GEMINI_API_KEY=your_gemini_api_key_here
-   ```
+### 5. Start Qdrant Vector Store
 
-## Running Qdrant with Docker
+```bash
+docker compose up -d
+```
 
-The project uses Qdrant as the vector store. A Docker Compose file is provided.
+This starts Qdrant on `http://localhost:6333` with persistent storage.
 
-1. **Start Qdrant**
+### 6. Setup Vector Store (First Time Only)
 
-   ```bash
-   docker compose up -d
-   ```
+```bash
+python setup.py
+```
 
-   This starts Qdrant on `http://localhost:6333` with a named Docker volume `qdrant_storage` so your data persists across restarts.
+This will:
+- Verify your setup
+- Load and process your PDF
+- Create embeddings
+- Initialize the Qdrant collection
 
-2. **Stop Qdrant**
-
-   ```bash
-   docker compose down
-   ```
-
-   The data remains in the `qdrant_storage` volume.
-
-## Preparing the PDF
-
-Place the PDF you want to index in the project root. By default, `rag.py` expects a file named `nodejs.pdf` in the same directory.
-
-## Running the ingestion script
-
-The main script is `rag.py`. It:
-
-- Loads `nodejs.pdf` using `PyPDFLoader`.
-- Splits the document into chunks with `RecursiveCharacterTextSplitter`.
-- Generates embeddings with `GoogleGenerativeAIEmbeddings`.
-- Stores the resulting vectors in a Qdrant collection named `learning_langchain`.
-
-Run it with:
+### 7. Run the RAG Application
 
 ```bash
 python rag.py
 ```
 
-On success you should see:
+Or directly use the main module:
 
-```text
-Injection Done
+```bash
+python main.py
 ```
 
-## Files
+## Module Documentation
 
-- `rag.py` – ingestion script that loads the PDF and pushes embeddings to Qdrant.
-- `docker-compose.yml` – starts a Qdrant instance with a persistent volume.
-- `requirements.txt` – Python dependencies.
-- `nodejs.pdf` – example PDF to index.
+### `config.py`
+Centralized configuration management:
+- API keys and model names
+- File paths and settings
+- Vector store configuration
+- Prompt templates
+
+### `document_processor.py`
+**Class: `DocumentProcessor`**
+- `load_pdf()` - Load PDF documents
+- `split_documents()` - Split docs into chunks
+- `process()` - Complete load + split pipeline
+
+Example:
+```python
+from document_processor import DocumentProcessor
+
+processor = DocumentProcessor()
+chunks = processor.process()
+```
+
+### `data_retriever.py`
+**Class: `DataRetriever`**
+- `retrieve_relevant_chunks()` - Search similar documents
+- `get_context_text()` - Format documents as text
+- `search_and_format()` - Combined search + formatting
+
+Example:
+```python
+from data_retriever import DataRetriever
+
+retriever = DataRetriever()
+context = retriever.search_and_format("your question")
+```
+
+### `main.py`
+Main application orchestration:
+- `configure_gemini()` - Setup Gemini API
+- `get_llm_response()` - Generate LLM responses
+- `main()` - Main application flow
+
+### `setup.py`
+Initialization and verification utilities:
+- `initialize_vector_store()` - Create/update vector store
+- `verify_setup()` - Check system configuration
+
+## Usage Examples
+
+### Interactive Q&A Session
+
+```bash
+python rag.py
+Ask your question: What is Node.js?
+Answer:
+[LLM generates answer based on PDF content]
+```
+
+### Programmatic Usage
+
+```python
+from data_retriever import DataRetriever
+import google.generativeai as genai
+from config import GEMINI_API_KEY, LLM_MODEL
+
+genai.configure(api_key=GEMINI_API_KEY)
+retriever = DataRetriever()
+
+# Search for relevant information
+context = retriever.search_and_format("Your question here")
+
+# Generate response
+model = genai.GenerativeModel(LLM_MODEL)
+response = model.generate_content(context)
+print(response.text)
+```
+
+## Customization
+
+### Change PDF File
+
+Edit `config.py`:
+```python
+PDF_PATH = Path(__file__).parent / "your-file.pdf"
+```
+
+### Adjust Chunk Settings
+
+Edit `config.py`:
+```python
+CHUNK_SIZE = 2000      # Larger chunks
+CHUNK_OVERLAP = 500    # More overlap
+```
+
+### Change Vector Store Collection
+
+Edit `config.py`:
+```python
+COLLECTION_NAME = "your_collection_name"
+```
+
+## Common Commands
+
+```bash
+# Start services
+docker compose up -d
+
+# Stop services
+docker compose down
+
+# View logs
+docker compose logs -f qdrant
+
+# Reset vector store
+docker volume rm qdrant_storage
+
+# Reinitialize with new PDF
+python setup.py
+```
+
+## Troubleshooting
+
+**Vector store connection error:**
+- Ensure Qdrant is running: `docker compose ps`
+- Check Qdrant is accessible: `http://localhost:6333`
+
+**API key error:**
+- Verify `.env` file exists in project root
+- Ensure `GEMINI_API_KEY` is set correctly
+
+**PDF not found:**
+- Check `nodejs.pdf` exists in project root
+- Update `PDF_PATH` in `config.py` if filename differs
+
+**Out of memory on chunking:**
+- Reduce `CHUNK_SIZE` in `config.py`
+- Process smaller PDFs first
 
 ## Notes
 
-- Ensure Qdrant is running before executing `rag.py`, otherwise vector insertion will fail.
-- If you change the PDF filename, update `pdf_path` in `rag.py` accordingly.
-- To completely reset stored vectors, you can remove the `qdrant_storage` Docker volume:
+- Ensure Qdrant is running before executing any RAG application
+- Vector store data persists across container restarts
+- To completely reset vectors: `docker volume rm qdrant_storage`
+- Each module can be imported and used independently for custom workflows
 
-  ```bash
-  docker volume rm qdrant_storage
-  ```
+## License
+
+This project is open source and available under the MIT License.
